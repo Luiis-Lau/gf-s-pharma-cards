@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Pharma Mastery Mobile</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --card: #1a1a28;
+    --border: #2a2a40;
+    --accent: #2dd4bf; 
+    --text: #e8e8f0;
+    --muted: #7878a0;
+    --correct: #43e97b;
+    --wrong: #ff6584;
+    --review: #fbbf24;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  
+  body { 
+    font-family: 'DM Sans', sans-serif; 
+    background: var(--bg); 
+    color: var(--text); 
+    min-height: 100vh; 
+    overflow-x: hidden;
+    line-height: 1.4;
+  }
+
+  header { padding: 1rem; text-align: center; }
+  header h1 { font-family: 'Syne', sans-serif; font-size: 1.5rem; color: var(--accent); }
+
+  .controls {
+    display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 0.8rem; padding: 1rem;
+    position: sticky; top: 0; z-index: 100; background: rgba(10,10,15,0.95); 
+    backdrop-filter: blur(10px); border-bottom: 1px solid var(--border);
+    scrollbar-width: none;
+  }
+  .controls::-webkit-scrollbar { display: none; }
+
+  .filter-btn {
+    flex: 0 0 auto; padding: 0.6rem 1.2rem; border-radius: 12px; border: 1.5px solid var(--border);
+    background: var(--surface); color: var(--muted); cursor: pointer; font-size: 0.9rem; font-weight: 500;
+  }
+  .filter-btn.active { background: var(--accent); color: #000; border-color: var(--accent); }
+
+  .card-area { display: flex; flex-direction: column; align-items: center; padding: 1rem; gap: 1.2rem; max-width: 100%; }
+
+  .card-scene { width: min(100%, 500px); height: 380px; perspective: 1000px; touch-action: manipulation; }
+  .card-inner { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+  .card-scene.flipped .card-inner { transform: rotateY(180deg); }
+
+  .card-face { 
+    position: absolute; inset: 0; border-radius: 24px; border: 2px solid var(--border); 
+    backface-visibility: hidden; padding: 1.5rem; display: flex; flex-direction: column; 
+    justify-content: center; background: var(--card); text-align: center;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+  }
+  .card-back { transform: rotateY(180deg); background: #11111d; border-color: var(--accent); }
+
+  .card-tag { font-size: 0.7rem; font-weight: 800; color: var(--accent); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 1rem; }
+  .card-q { font-size: 1.2rem; font-weight: 500; color: var(--text); }
+
+  .action-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; width: min(100%, 500px); }
+  .action-btn { padding: 1.2rem; border-radius: 16px; border: none; font-weight: 700; font-size: 1rem; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 0.3rem; }
+  .btn-review { background: #2a2000; color: var(--review); border: 1px solid var(--review); }
+  .btn-gotit { background: #002a1a; color: var(--correct); border: 1px solid var(--correct); }
+
+  .card-nav { display: flex; gap: 0.6rem; width: min(100%, 500px); margin-top: 0.5rem; }
+  .nav-btn { flex: 1; padding: 1rem; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-weight: 600; font-size: 0.85rem; }
+  .btn-shuffle { background: var(--accent); color: #000; flex: 0.6; }
+
+  #quiz-mode { display: none; flex-direction: column; align-items: center; padding: 1rem; }
+  .quiz-card { width: min(100%, 500px); background: var(--card); border-radius: 24px; padding: 1.5rem; border: 1px solid var(--border); }
+  .quiz-opt { display: block; width: 100%; padding: 1.2rem; margin: 0.8rem 0; background: var(--surface); border: 1px solid var(--border); color: var(--text); border-radius: 14px; font-size: 1rem; text-align: left; }
+
+  .mode-bar { display: flex; justify-content: center; gap: 1rem; padding: 1rem; }
+  .mode-btn { flex: 1; max-width: 150px; padding: 0.8rem; border-radius: 12px; border: 1px solid var(--border); background: transparent; color: var(--muted); }
+  .mode-btn.active { background: var(--surface); color: var(--accent); border-color: var(--accent); }
+</style>
+</head>
+<body>
+
+<header><h1>Luiis Lau's Pharma Cards</h1></header>
+
+<div class="controls">
+  <button class="filter-btn active" onclick="setFilter('All', this)">All</button>
+  <button class="filter-btn" onclick="setFilter('Review', this)">🚩 Review</button>
+  <button class="filter-btn" onclick="setFilter('Got It', this)">✅ Mastered</button>
+  <button class="filter-btn" onclick="setFilter('Histamine', this)">Histamine</button>
+  <button class="filter-btn" onclick="setFilter('H1 Blockers', this)">H1 Blockers</button>
+  <button class="filter-btn" onclick="setFilter('H2 Blockers', this)">H2 Blockers</button>
+  <button class="filter-btn" onclick="setFilter('Serotonin', this)">Serotonin</button>
+  <button class="filter-btn" onclick="setFilter('Serotonin Drugs', this)">5HT Drugs</button>
+  <button class="filter-btn" onclick="setFilter('Ergot Alkaloids', this)">Ergot</button>
+  <button class="filter-btn" onclick="setFilter('Situational / Clinical', this)">Clinical</button>
+</div>
+
+<div class="mode-bar">
+  <button class="mode-btn active" onclick="switchMode('flash')">Flashcards</button>
+  <button class="mode-btn" onclick="switchMode('quiz')">Quiz</button>
+</div>
+
+<div id="flashcard-mode">
+  <div class="card-area">
+    <div class="card-scene" onclick="flipCard()">
+      <div class="card-inner" id="card-inner">
+        <div class="card-face">
+          <div class="card-tag" id="tag-f">CATEGORY</div>
+          <div class="card-q" id="q-f">Loading...</div>
+          <div style="margin-top: 2rem; color: var(--muted); font-size: 0.8rem;">Tap to Flip</div>
+        </div>
+        <div class="card-face card-back">
+          <div class="card-tag">ANSWER</div>
+          <div class="card-q" id="a-b">...</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="action-bar">
+      <button class="action-btn btn-review" onclick="markCard('Review')"><span>🚩</span><span>Review</span></button>
+      <button class="action-btn btn-gotit" onclick="markCard('Got It')"><span>✅</span><span>Got It</span></button>
+    </div>
+
+    <div class="card-nav">
+      <button class="nav-btn" onclick="prevCard()">Prev</button>
+      <button class="nav-btn btn-shuffle" onclick="shuffleCards()">Shuffle</button>
+      <button class="nav-btn" onclick="nextCard()">Next</button>
+    </div>
+  </div>
+</div>
+
+<div id="quiz-mode">
+  <div class="quiz-card">
+    <div class="card-tag" id="quiz-tag">Category</div>
+    <div id="quiz-question" class="card-q" style="margin-bottom:1rem;">Question?</div>
+    <div id="quiz-options"></div>
+  </div>
+  <button class="nav-btn" onclick="nextQuiz()" style="margin-top: 1rem; width: min(100%, 500px);">Skip</button>
+</div>
+
+<script>
+// ═══════════════════════════════════════════
+// PASTE YOUR QUESTIONS HERE
+// ═══════════════════════════════════════════
+const rawCards = [
+  { cat: "Histamine", q: "Where is Histamine primarily stored in the blood?", a: "Basophils." },
+  { cat: "Histamine", q: "What is the precursor amino acid of Histamine?", a: "L-Histidine." },
+  { cat: "H1 Blockers", q: "What is the primary side effect of 1st generation H1 blockers like Diphenhydramine?", a: "Sedation (due to crossing the Blood-Brain Barrier)." },
+  { cat: "H2 Blockers", q: "Which H2 blocker is notorious for inhibiting P450 enzymes and causing gynecomastia?", a: "Cimetidine." },
+  { cat: "Serotonin", q: "What is the primary metabolic end-product of Serotonin found in urine?", a: "5-HIAA." },
+  { cat: "Serotonin Drugs", q: "Which drug class is the first-line 'DOC' for acute migraine attacks?", a: "Triptans (5-HT 1D/1B agonists)." },
+  { cat: "Ergot Alkaloids", q: "What fungus produces Ergot Alkaloids?", a: "Claviceps purpurea." },
+  { cat: "Situational / Clinical", q: "A patient presents with hyperreflexia, tremors, and hyperthermia after taking an SSRI and an MAOI. What is the likely diagnosis?", a: "Serotonin Syndrome." },
+  { cat: "Histamine", q: "A patient develops flushing, itching, bronchoconstriction, and hypotension minutes after a bee sting. Which autacoid is primarily responsible?", a: "Histamine" },
+  { cat: "Histamine", q: "A researcher injects a substance intradermally causing a red spot, flare, and wheal response. What is this called?", a: "Triple response of Lewis" },
+  { cat: "Histamine", q: "A patient with allergic rhinitis experiences edema due to separation of endothelial cells. Which histamine receptor is involved?", a: "H1 receptor" },
+  { cat: "Histamine", q: "A patient with peptic ulcer disease has excessive gastric acid secretion. Which receptor mediates this effect?", a: "H2 receptor" },
+  { cat: "Histamine", q: "Which effect of histamine causes wheezing in a patient?", a: "Bronchoconstriction" },
+  { cat: "Histamine", q: "A patient in anaphylactic shock is given a drug that physiologically antagonizes histamine. What drug was administered?", a: "Epinephrine" },
+  { cat: "Histamine", q: "Which autacoid is contraindicated for diagnostic use in patients with asthma?", a: "Histamine" },
+  { cat: "Histamine", q: "Which mediator is predominantly released via IgE cross-linking on mast cells?", a: "Histamine" },
+  { cat: "H1 Blockers", q: "A woman takes an antihistamine and becomes extremely drowsy. Which generation of H1 blocker was likely used?", a: "First-generation H1 blocker" },
+  { cat: "H1 Blockers", q: "A patient taking diphenhydramine complains of dry mouth and blurred vision. What receptor was blocked?", a: "Muscarinic receptor" },
+  { cat: "H1 Blockers", q: "A pregnant woman is prescribed doxylamine with vitamin B6. What is the use of this H1 blocker?", a: "Antiemetic (Morning Sickness)" },
+  { cat: "H1 Blockers", q: "Which class of H1 blockers does meclizine belong to?", a: "Piperazine derivative" },
+  { cat: "H1 Blockers", q: "Loratadine is chosen because it causes minimal sedation. What generation is it?", a: "Second-generation H1 blocker" },
+  { cat: "H1 Blockers", q: "A patient on promethazine develops postural hypotension. Which receptor blockade explains this?", a: "Alpha-1 receptor blockade" },
+  { cat: "H1 Blockers", q: "Diphenhydramine provides relief from extrapyramidal symptoms. What effect explains this?", a: "Antiparkinsonian effect" },
+  { cat: "H1 Blockers", q: "Hydroxyzine causes marked daytime sleepiness. What property explains this?", a: "High CNS penetration" },
+  { cat: "H1 Blockers", q: "Which drug was withdrawn for causing fatal arrhythmias when combined with ketoconazole?", a: "Terfenadine" },
+  { cat: "H1 Blockers", q: "Which non-sedating antihistamine is appropriate for a patient who needs to stay alert?", a: "Fexofenadine" },
+  { cat: "H1 Blockers", q: "Dimenhydrinate is primarily used to prevent what condition?", a: "Motion sickness" },
+  { cat: "H1 Blockers", q: "What substance can severely worsen the CNS depression caused by 1st gen antihistamines?", a: "Alcohol" },
+  { cat: "H2 Blockers", q: "A patient with Zollinger-Ellison syndrome takes a drug to block acid. Which receptor is targeted?", a: "H2 receptor" },
+  { cat: "H2 Blockers", q: "What is the main mechanism of action of Famotidine?", a: "Blockade of H2 receptors" },
+  { cat: "H2 Blockers", q: "A man taking cimetidine develops gynecomastia. This is due to what specific effect?", a: "Antiandrogenic effects" },
+  { cat: "H2 Blockers", q: "Which H2 blocker is a potent inhibitor of the CYP450 enzyme system?", a: "Cimetidine" },
+  { cat: "H2 Blockers", q: "What syndrome is characterized by gastric acid hypersecretion due to a gastrinoma?", a: "Zollinger-Ellison syndrome" },
+  { cat: "H2 Blockers", q: "Which specific gastric cells does ranitidine act upon?", a: "Parietal cells" },
+  { cat: "H2 Blockers", q: "What is the primary therapeutic effect of H2 blockers in ulcer patients?", a: "Reduction of gastric acid secretion" },
+  { cat: "Serotonin", q: "Which autacoid is responsible for diarrhea and bronchoconstriction in carcinoid syndrome?", a: "Serotonin" },
+  { cat: "Serotonin", q: "Urinary 5-HIAA is a metabolite of which substance?", a: "Serotonin" },
+  { cat: "Serotonin", q: "Stimulation of which serotonin receptor in the CTZ causes chemotherapy-induced vomiting?", a: "5-HT3 receptor" },
+  { cat: "Serotonin", q: "Serotonin is synthesized from which amino acid?", a: "Tryptophan" },
+  { cat: "Serotonin", q: "Activation of the Bezold-Jarisch reflex involves which receptor?", a: "5-HT3 receptor" },
+  { cat: "Serotonin", q: "Increased GI motility and diarrhea are mediated by which receptor subtype?", a: "5-HT2 receptor" },
+  { cat: "Serotonin", q: "What condition presents with hyperthermia, tremors, and hyperactive bowel sounds?", a: "Serotonin syndrome" },
+  { cat: "Serotonin", q: "What differentiates Neuroleptic Malignant Syndrome from Serotonin Syndrome?", a: "NMS has 'lead-pipe' rigidity and reduced bowel sounds." },
+  { cat: "Serotonin", q: "Succinylcholine can trigger muscle rigidity and hyperthermia. This is known as...?", a: "Malignant hyperthermia" },
+  { cat: "Serotonin Drugs", q: "Sumatriptan stimulates which specific receptor?", a: "5-HT 1D/1B receptor" },
+  { cat: "Serotonin Drugs", q: "What is the mechanism of Ondansetron?", a: "5-HT3 receptor antagonism" },
+  { cat: "Serotonin Drugs", q: "Triptans are contraindicated in which patients due to coronary vasospasm?", a: "Patients with Coronary Artery Disease (CAD)" },
+  { cat: "Serotonin Drugs", q: "Lorcaserin is used for obesity. Which receptor does it activate?", a: "5-HT2C receptor" },
+  { cat: "Serotonin Drugs", q: "Which drug was withdrawn for cardiovascular toxicity but used for chronic constipation?", a: "Tegaserod" },
+  { cat: "Serotonin Drugs", q: "Fluoxetine belongs to which drug class?", a: "SSRI (Selective Serotonin Reuptake Inhibitor)" },
+  { cat: "Serotonin Drugs", q: "Cyproheptadine is used in carcinoid syndrome for what receptor action?", a: "5-HT2 antagonism" },
+  { cat: "Serotonin Drugs", q: "Which antiemetic class is associated with QT prolongation?", a: "5-HT3 antagonists" },
+  { cat: "Ergot Alkaloids", q: "Eating fungus-contaminated rye bread can cause hallucinations and gangrene. Name this condition.", a: "Ergotism (St. Anthony's Fire)" },
+  { cat: "Ergot Alkaloids", q: "Ergonovine is used for postpartum bleeding due to what effect?", a: "Uterine smooth muscle contraction" },
+  { cat: "Ergot Alkaloids", q: "Bromocriptine is used in Parkinson's. Which receptor does it stimulate?", a: "D2 receptor" },
+  { cat: "Ergot Alkaloids", q: "Ergotamine causes cold extremities due to stimulation of which receptor?", a: "Alpha-1 receptor" },
+  { cat: "Ergot Alkaloids", q: "What is the antidote for ischemia caused by ergot alkaloid toxicity?", a: "Nitroprusside" },
+  { cat: "Ergot Alkaloids", q: "Which hallucinogen is an isolate of ergot?", a: "LSD (Lysergic Acid Diethylamide)" },
+  { cat: "Ergot Alkaloids", q: "Ergonovine must not be given before what event in labor?", a: "The delivery of the placenta" }
+];// ═══════════════════════════════════════════
+// MOBILE LOGIC ENGINE
+// ═══════════════════════════════════════════
+let cardData = [];
+let filtered = [];
+let index = 0;
+
+window.onload = function() {
+    try {
+        cardData = rawCards.map(c => ({...c, status: 'New'}));
+        filtered = [...cardData];
+        render();
+    } catch (e) { alert("Error loading cards: " + e); }
+};
+
+function render() {
+  const c = filtered[index];
+  const scene = document.querySelector('.card-scene');
+  scene.classList.remove('flipped');
+  
+  if(!c) {
+    document.getElementById('q-f').innerText = "Empty list.";
+    document.getElementById('a-b').innerText = "Try 'All'.";
+    return;
+  }
+  
+  document.getElementById('tag-f').innerText = `${c.cat} • ${c.status}`;
+  document.getElementById('q-f').innerText = c.q;
+  document.getElementById('a-b').innerText = c.a;
+}
+
+function flipCard() { document.querySelector('.card-scene').classList.toggle('flipped'); }
+function nextCard() { if(filtered.length) { index = (index + 1) % filtered.length; render(); } }
+function prevCard() { if(filtered.length) { index = (index - 1 + filtered.length) % filtered.length; render(); } }
+
+function shuffleCards() {
+  if (filtered.length < 2) return;
+  filtered.sort(() => Math.random() - 0.5);
+  index = 0;
+  render();
+  // Brief alert for feedback
+  const shuffleBtn = document.querySelector('.btn-shuffle');
+  shuffleBtn.innerText = "Shuffled!";
+  setTimeout(() => shuffleBtn.innerText = "Shuffle", 1000);
+}
+
+function markCard(status) {
+  if(filtered[index]) {
+    filtered[index].status = status;
+    render();
+    setTimeout(nextCard, 250);
+  }
+}
+
+function setFilter(criteria, btn) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  
+  if (criteria === 'All') filtered = [...cardData];
+  else if (criteria === 'Got It' || criteria === 'Review') filtered = cardData.filter(c => c.status === criteria);
+  else filtered = cardData.filter(c => c.cat === criteria);
+  
+  index = 0;
+  render();
+}
+
+function switchMode(mode) {
+  document.getElementById('flashcard-mode').style.display = mode === 'flash' ? 'block' : 'none';
+  document.getElementById('quiz-mode').style.display = mode === 'quiz' ? 'flex' : 'none';
+  if(mode === 'quiz') nextQuiz();
+}
+
+function nextQuiz() {
+  if(!cardData.length) return;
+  const c = cardData[Math.floor(Math.random() * cardData.length)];
+  document.getElementById('quiz-tag').innerText = c.cat;
+  document.getElementById('quiz-question').innerText = c.q;
+  const opts = document.getElementById('quiz-options');
+  opts.innerHTML = '';
+  
+  let answers = [c.a];
+  while(answers.length < 4 && answers.length < cardData.length) {
+    let r = cardData[Math.floor(Math.random() * cardData.length)].a;
+    if(!answers.includes(r)) answers.push(r);
+  }
+  
+  answers.sort(() => Math.random() - 0.5).forEach(ans => {
+    const b = document.createElement('button');
+    b.className = 'quiz-opt';
+    b.innerText = ans;
+    b.onclick = () => {
+      if(ans === c.a) { b.style.borderColor = 'var(--correct)'; setTimeout(nextQuiz, 600); }
+      else { b.style.borderColor = 'var(--wrong)'; alert("Wrong! Answer: " + c.a); }
+    };
+    opts.appendChild(b);
+  });
+}
+</script>
+</body>
+</html>
